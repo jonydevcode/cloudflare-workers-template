@@ -17,15 +17,18 @@ When the user describes an app, build it and deploy it to Cloudflare Workers in 
 
 ## Stack choice (in order of preference)
 
+In most cases the app needs nothing but static files. Do not add server-side logic or storage unless the request clearly requires it.
+
 1. Plain static HTML, CSS and JavaScript in `public/` with no build step. Default to this.
 2. Vite with vanilla TypeScript, building to `dist/`, only if the app genuinely benefits from a bundler or npm packages.
-3. A Worker script at `src/index.ts` only if the app needs server-side logic (e.g. proxying an API that needs a secret, or a small JSON endpoint). Keep it minimal. Wrangler bundles it; no separate build step is needed.
+3. A Worker script at `src/index.ts` only if the app needs server-side logic (e.g. proxying an API that needs a secret, a small JSON endpoint, or reading and writing D1/KV once the user has approved persistence; see below). Keep it minimal. Wrangler bundles it; no separate build step is needed.
 
 Do not use React, Next.js or other frameworks unless the user asks. Minimise npm dependencies.
 
 ## Free plan constraints (hard rules)
 
-- No bindings that use paid or metered storage: no KV, D1, R2, Durable Objects, Queues or Workers AI, unless the user explicitly asks.
+- Data persistence: only if the request clearly requires it (e.g. saving user data, shared state, uploads). Then stop and ask the user for permission to use **D1** (relational data, up to 2 MB per row) or **KV** (simple key-value data or small files, up to 25 MiB per value). Say which one you recommend and why, and explain that only the free tier will be used: KV allows 100k reads and 1k writes a day with 1 GB of storage; D1 allows 5M rows read and 100k rows written a day with 5 GB of storage; on the free plan, going over a limit makes requests fail instead of charging. Never pick a storage option without that approval.
+- No R2, Durable Objects, Queues or Workers AI unless the user explicitly asks for them. R2 needs a payment method and bills usage above its free tier.
 - Do not set `run_worker_first`. Static assets must be served without invoking the Worker so that they remain free and unlimited.
 - Keep Worker code well within 10 ms CPU per request and 50 subrequests per invocation.
 - Never commit secrets. Use `wrangler secret put <NAME>` for deployed secrets and `.dev.vars` for local values. Both `.dev.vars` and `.env` are git-ignored.
@@ -71,7 +74,8 @@ With a Worker, add `"main": "src/index.ts"`. Requests that match a static asset 
 
 ## When to stop and ask
 
-- The request needs a database, file storage or anything else outside the free plan constraints.
+- The request clearly needs data persistence: ask to use D1 or KV as described under "Free plan constraints".
+- The request needs anything else outside the free plan constraints (R2, Durable Objects, Queues, Workers AI, paid features).
 - The request needs a secret or API key the user has not provided.
 - Authentication fails.
 - A deploy would overwrite an existing Worker with the same name that this project did not create. If the name looks generic, check with `wrangler deployments list` first.
