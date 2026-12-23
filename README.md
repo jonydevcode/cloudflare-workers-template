@@ -9,7 +9,7 @@ You need [Nix](https://nixos.org/download/) with flakes enabled and a Cloudflare
 1. Copy the template and give it a fresh git history. The directory name becomes the Worker name, so use lowercase words separated by hyphens.
 
    ```fish
-   git clone ~/Source/local/cloudflare-workers-template my-app
+   git clone https://github.com/jonydevcode/cloudflare-workers-template.git my-app
    cd my-app
    rm -rf .git
    git init
@@ -36,3 +36,7 @@ You need [Nix](https://nixos.org/download/) with flakes enabled and a Cloudflare
 The agent will ask before adding a database or anything else that could go beyond a simple static site. Free limits are shared by all the apps on your account.
 
 Once the app is built, the agent replaces this README with one for the app.
+
+## Licence
+
+The template is available under the [MIT licence](LICENSE).
